@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Attendance Board",
+    "description": "Sync Feishu attendance directly or import an export, then total attendance, missing punches, leave and hours per person."
+  }
+}

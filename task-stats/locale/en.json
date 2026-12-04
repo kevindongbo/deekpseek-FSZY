@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Task Stats",
+    "description": "Completion rate, per-person overdue rate and overdue task drilldown from the synced Feishu task ledger."
+  }
+}

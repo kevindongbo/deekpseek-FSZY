@@ -1,0 +1,19 @@
+# 密钥与本地状态 —— 永不提交
+.env
+.env.*
+!.env.example
+.state.json
+*.log
+logs/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+
+# Node
+node_modules/
+dist/
+
+# 临时文件（本仓库约定：_ 开头都是临时产物）
+_*

@@ -1,0 +1,3 @@
+- insert:
+    - id: task-stats
+      name: '@local/task-stats'

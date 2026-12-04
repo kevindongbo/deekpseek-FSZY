@@ -1,0 +1,3 @@
+- insert:
+    - id: attendance-board
+      name: '@local/attendance-board'
