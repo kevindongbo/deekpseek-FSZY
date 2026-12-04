@@ -2,6 +2,16 @@
 
 这份文档让你不看聊天记录也能接手。核心结论先行：**这是跑在 DeepSeek Harness 里的飞书集成，不是独立网站；前端是 DSH 插件的动态模块，后端是插件里的 Node 路由，数据源是飞书多维表格的「任务明细」同步表。**
 
+## 0. 30 秒上手（给 AI 的阅读顺序）
+
+1. 读本文件，知道有 4 个项目、各自形态。
+2. 要动机器人/任务面板 → 直接看第 3~5 节。
+3. **要动考勤面板 → 必读 [`attendance-board/ARCHITECTURE.md`](attendance-board/ARCHITECTURE.md)**（数据管线、统计口径、踩坑清单都在里面）。
+4. 需要连真实飞书 → 读 [`SECRETS.md`](SECRETS.md) 第 0 节：密钥在本机 `D:\deepseek工作\feishu-deepseek-bot\.env`，**不在仓库里**，文档里给了不打印值的读取方式。
+5. 改完按第 6 节跑测试；仓库是**运行副本的镜像**，同步方式见第 10 节。
+
+> 本仓库 = 代码 + 文档，**不含任何密钥**。请不要试图从仓库里找 key，也不要让 AI 打印 key。
+
 ## 1. 系统构成
 
 ```
@@ -38,7 +48,11 @@ feishu-deepseek-bot（独立 Python 进程，与 DSH 无关）
 - `feishu-deepseek-bot/`
   - `main.py` 入口（长连接）、`bot.py`（事件→队列→回复）、`llm.py`（DeepSeek + 工具循环）、`tools.py`（工具 schema+执行）、`tasks_api.py`（任务 v2 封装）、`feishu_api.py`（bitable/通讯录封装）、`config.py`（读 .env）
   - `verify_*.py`：无副作用自测脚本
-- `attendance-board/`：考勤面板，`index.js`（host）+`client.js`
+- `attendance-board/`
+  - `index.js`：宿主。飞书同步（scopes → users → user_tasks → remedies → approvals）+ 多维表格发布，路由 `/plugins/attendance-board/sync|publish`
+  - `client.js`：解析（xlsx/csv/同步矩阵）+ 统计（排班/周日/跨天/外出加班/出勤率）+ 面板 UI（概览环形图、每日趋势、可折叠列表格）
+  - `ARCHITECTURE.md`：**考勤的完整设计、口径、坑，改之前先读**
+  - `tests/check-client.mjs`、`tests/check-host.mjs`
 
 ## 3. 数据源（最重要）
 
@@ -99,6 +113,22 @@ node --check task-stats/index.js
 node task-stats/tests/verify-overdue.mjs http://127.0.0.1:<port>
 ```
 
+考勤面板（本机，详见 `attendance-board/ARCHITECTURE.md` 第 7 节）：
+```powershell
+$node = 'C:\Users\Administrator\.dsh\dsh-runtimes\dsh-primary-runtime\dependencies\node\bin\node.exe'
+& $node --check attendance-board\client.js
+Copy-Item attendance-board\index.js attendance-board\tests\_h.mjs; & $node --check attendance-board\tests\_h.mjs; Remove-Item attendance-board\tests\_h.mjs
+& $node attendance-board\tests\check-client.mjs
+& $node attendance-board\tests\check-host.mjs
+
+# 改完重载插件（Host/Client 都重新加载，无需重启 DSH）
+#   plugin_manager set_plugin enable=false target=include:attendance-board
+#   plugin_manager set_plugin enable=true  target=include:attendance-board
+
+# 真实同步（端口以当前 DSH GUI 为准）
+curl.exe -s -X POST -H "Content-Type: application/json" -d '{\"from\":\"2026-11-01\",\"to\":\"2026-11-30\"}' http://127.0.0.1:<port>/plugins/attendance-board/sync
+```
+
 机器人（本机）：
 ```bash
 cd feishu-deepseek-bot
@@ -136,3 +166,55 @@ cd feishu-deepseek-bot
 2. 任何改动先 `node --check` / `python -m py_compile`。
 3. 改完跑一遍 `attribution.py`（19 人逐人）与 `regressions.mjs`。
 4. 涉及「逾期」的改动，先确认全天任务的 UTC 零点坑有没有被破坏。
+
+## 10. 本地密钥怎么读（AI 必读）
+
+**密钥不在仓库里。** 本机唯一真实密钥文件：
+
+```
+D:\deepseek工作\feishu-deepseek-bot\.env
+```
+
+插件的读取优先级：进程环境变量 → `FEISHU_ATTENDANCE_ENV` / `FEISHU_TASKS_ENV` 指向的文件 → 上面的默认路径。
+
+安全读取方式（只判断存在与长度，**不打印值**）：
+
+```powershell
+$f = 'D:\deepseek工作\feishu-deepseek-bot\.env'
+Test-Path $f
+Get-Content $f | Where-Object { $_ -match '^\s*[A-Z_]+\s*=' } | ForEach-Object {
+  $p = $_ -split '=', 2; '{0} = <{1} chars>' -f $p[0].Trim(), $p[1].Trim().Length
+}
+```
+
+完整说明（变量清单、权限清单、OAuth、多维表格文档权限、轮换）见 [`SECRETS.md`](SECRETS.md)。
+
+铁律：
+
+- 不要把密钥写进代码 / README / commit / 日志 / 聊天。
+- 不要 `console.log(process.env)`。
+- 需要贴错误信息时，先把 `Authorization`、`tenant_access_token`、secret 打码。
+
+## 11. 仓库 ↔ 本机运行副本
+
+本机是**运行副本**（DSH 从这里装插件），仓库是**镜像**。改代码要改本机，再同步进仓库：
+
+```powershell
+# 本机 → 仓库（新增/更新，不删除仓库里的文档）
+robocopy D:\deepseek工作\attendance-board D:\deepseek工作\_push_fszy\attendance-board /E /XD node_modules .git /XF .env .env.* *.log .state.json
+robocopy D:\deepseek工作\feishu-tasks       D:\deepseek工作\_push_fszy\feishu-tasks       /E /XD node_modules .git /XF .env .env.* *.log .state.json
+robocopy D:\deepseek工作\task-stats         D:\deepseek工作\_push_fszy\task-stats         /E /XD node_modules .git /XF .env .env.* *.log .state.json
+robocopy D:\deepseek工作\feishu-deepseek-bot D:\deepseek工作\_push_fszy\feishu-deepseek-bot /E /XD .venv __pycache__ .pytest_cache /XF .env .env.* *.log .state.json
+```
+
+也可直接跑 [`tools/sync-from-local.ps1`](tools/sync-from-local.ps1)，然后：
+
+```powershell
+cd D:\deepseek工作\_push_fszy
+git status
+git add -A
+git commit -m "sync: ..."
+git push
+```
+
+> `attendance-board/ARCHITECTURE.md`、本文件、`SECRETS.md`、`PROMPT.md` 只存在于仓库（不会被 robocopy 覆盖，因为 `/E` 不删除目标端多余文件）。
