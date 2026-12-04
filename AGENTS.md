@@ -210,6 +210,13 @@ robocopy D:\deepseek工作\feishu-deepseek-bot D:\deepseek工作\_push_fszy\feis
 也可直接跑 [`tools/sync-from-local.ps1`](tools/sync-from-local.ps1)，然后：
 
 ```powershell
+# 如果系统禁止运行 .ps1（ExecutionPolicy），用这条
+powershell -ExecutionPolicy Bypass -File tools\sync-from-local.ps1
+# 或带提交信息一步到位
+powershell -ExecutionPolicy Bypass -File tools\sync-from-local.ps1 -Commit "sync: attendance ui"
+```
+
+```powershell
 cd D:\deepseek工作\_push_fszy
 git status
 git add -A

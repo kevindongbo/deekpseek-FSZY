@@ -35,7 +35,7 @@
    - 考勤：`node --check attendance-board\client.js`；`index.js` 复制成 `.mjs` 再 check；跑 `tests\check-client.mjs`、`tests\check-host.mjs`
 3. 需要看 UI 效果：重载插件（DSH 里 `plugin_manager set_plugin enable=false/true target=include:<项目>`），再刷新页面
 4. 连真实数据验证：`POST http://127.0.0.1:<端口>/plugins/attendance-board/sync`，body `{"from":"YYYY-MM-DD","to":"YYYY-MM-DD"}`
-5. 同步进仓库：`pwsh -File tools\sync-from-local.ps1`，检查 `git status` 后 commit + push
+5. 同步进仓库：`powershell -ExecutionPolicy Bypass -File tools\sync-from-local.ps1`，检查 `git status` 后 commit + push
 6. 仓库里只允许代码 + 文档；`.env`、日志、`node_modules`、`.venv` 不进 Git
 
 ## 第五步：改考勤统计前必须知道的规则

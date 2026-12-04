@@ -15,7 +15,7 @@
 - 考勤面板的完整设计（数据管线 / 统计口径 / 坑）→ [attendance-board/ARCHITECTURE.md](attendance-board/ARCHITECTURE.md)
 - 密钥与权限清单（只有名字，没有值）→ [SECRETS.md](SECRETS.md)；**本地密钥读取方式见第 0 节**
 - 把仓库交给新的 AI 会话 → 直接粘贴 [PROMPT.md](PROMPT.md) 里的启动提示
-- 本机改动同步进仓库 → `pwsh -File tools/sync-from-local.ps1`（见 [tools/](tools/)）
+- 本机改动同步进仓库 → `powershell -ExecutionPolicy Bypass -File tools\sync-from-local.ps1`（见 [tools/](tools/)）
 - 各目录内还有自己的 `README.md`
 
 ## 安全

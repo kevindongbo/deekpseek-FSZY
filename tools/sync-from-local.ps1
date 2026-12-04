@@ -32,10 +32,10 @@ foreach ($project in $projects) {
     continue
   }
   New-Item -ItemType Directory -Force -Path $target | Out-Null
-  $args = @($source, $target, '/E', '/NFL', '/NDL', '/NJH', '/NJS', '/NP')
-  if ($project.ExcludeDirs.Count) { $args += '/XD'; $args += $project.ExcludeDirs }
-  if ($project.ExcludeFiles.Count) { $args += '/XF'; $args += $project.ExcludeFiles }
-  & robocopy @args | Out-Null
+  $roboArgs = @($source, $target, '/E', '/NFL', '/NDL', '/NJH', '/NJS', '/NP')
+  if ($project.ExcludeDirs.Count) { $roboArgs += '/XD'; $roboArgs += $project.ExcludeDirs }
+  if ($project.ExcludeFiles.Count) { $roboArgs += '/XF'; $roboArgs += $project.ExcludeFiles }
+  & robocopy @roboArgs | Out-Null
   if ($LASTEXITCODE -ge 8) { throw "robocopy failed for $($project.Name) (exit $LASTEXITCODE)" }
   Write-Host "synced $($project.Name)" -ForegroundColor Green
 }
